@@ -187,18 +187,19 @@
       .weekday-row { margin: 18px 0 8px; color: var(--muted-foreground); font-size: 13px; font-weight: 500; text-align: center; }
       .weekday-row span:first-child { color: var(--destructive); }
       .weekday-row span:last-child { color: var(--primary); }
-      .day { position: relative; justify-self: center; width: min(100%, 56px); min-width: 0; aspect-ratio: 1; border: 0; border-radius: 50%; color: var(--body); background: transparent; font-size: 16px; font-weight: 500; }
+      .day { position: relative; justify-self: center; width: min(100%, 56px); min-width: 0; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; color: var(--body); background: transparent; font-size: 16px; font-weight: 500; line-height: 1.1; }
       .day:disabled { opacity: 1; }
-      .day.is-today { display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; line-height: 1.1; }
-      .day .today-label { margin-top: 4px; color: var(--primary); font-size: 12px; font-weight: 600; }
+      /* One sub line under the number, never on the circle edge: result mark > 오늘 > 휴. */
+      .day.is-today { font-weight: 700; }
+      .day .today-label { margin-top: 2px; color: var(--primary); font-size: 11px; font-weight: 600; line-height: 1; }
+      .day.is-today:not([data-mark=""]) .today-label { display: none; }
       .day.is-today.is-selected .today-label { color: white; }
-      .day.is-today::after { top: 4%; bottom: auto; }
-      .day.is-selected { color: white; background: var(--primary); font-weight: 600; }
+            .day.is-selected { color: white; background: var(--primary); font-weight: 600; }
       .day.is-selected:disabled { opacity: 1; }
       .day.is-past, .day.is-unavailable { color: var(--subtle); }
       .day.is-holiday:not(.is-selected) { color: var(--destructive); }
-      .day.is-holiday::before { position: absolute; top: 12%; right: 14%; content: "휴"; color: var(--destructive); font-size: 11px; font-weight: 600; }
-      .day.is-holiday.is-selected::before { color: white; }
+      .day.is-holiday[data-mark=""]:not(.is-today)::before { order: 1; margin-top: 2px; content: "휴"; color: var(--destructive); font-size: 11px; font-weight: 600; line-height: 1; }
+      .day.is-holiday.is-selected[data-mark=""]::before { color: white; }
       .day.has-application { box-shadow: inset 0 0 0 2px var(--primary); }
       .day.status-saved { box-shadow: inset 0 0 0 2px var(--success); background: var(--success-soft); color: var(--success-foreground); }
       .day.status-exists { box-shadow: inset 0 0 0 2px var(--primary); background: var(--accent); color: var(--accent-foreground); }
@@ -206,7 +207,8 @@
       .day.status-unknown { box-shadow: inset 0 0 0 2px var(--warning); background: var(--warning-soft); color: var(--warning); }
       .day.is-selected.status-saved, .day.is-selected.status-exists, .day.is-selected.status-overlap,
       .day.is-selected.status-not_attempted, .day.is-selected.status-unknown { color: white; background: var(--primary); }
-      .day::after { position: absolute; right: 50%; bottom: 4%; transform: translateX(50%); content: attr(data-mark); font-size: 10px; font-weight: 700; line-height: 1; }
+      .day::after { margin-top: 2px; content: attr(data-mark); font-size: 10px; font-weight: 700; line-height: 1; }
+      .day[data-mark=""]::after { display: none; }
       .calendar-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 18px; color: var(--muted-foreground); font-size: 12px; }
       .calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
       .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--subtle); }
@@ -269,8 +271,8 @@
         .range-options .choice:has(input:checked) { background: var(--card); box-shadow: 0 1px 4px var(--shadow); }
         .range-options .choice:has(input:checked) strong { color: var(--foreground); }
         .day { min-height: 40px; font-size: 15px; }
-        .day .today-label { margin-top: 2px; font-size: 10px; }
-        .day.is-holiday::before { top: 2px; right: 3px; font-size: 9px; }
+        .day .today-label, .day.is-holiday::before { font-size: 9px; }
+        .day::after { font-size: 9px; }
         .submit-bar { position: fixed; z-index: 15; right: 0; bottom: 0; left: 0; padding: 24px 16px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--background) 24px); }
         #submit-selection { max-width: 520px; margin: 0 auto; display: block; }
         #cancel-job { max-width: 520px; margin: 8px auto 0; display: block; }
