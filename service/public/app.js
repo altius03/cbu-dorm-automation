@@ -561,7 +561,7 @@ async function refreshJob(id = requestedJobId) {
     }
   } catch (error) {
     if (error.status === 401) return;
-    show(`${error.message} 잠시 후 자동으로 다시 확인합니다.`, "error");
+    show(`${error.message} 잠시 후 자동으로 다시 확인할게요.`, "error");
     pollDelay = error.status === 429 ? 60_000 : Math.min(pollDelay * 2, 30_000);
     scheduleJob(id);
   } finally {

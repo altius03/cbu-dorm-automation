@@ -15,6 +15,7 @@
 /extension/manifest.json
 /extension/popup.html
 /extension/popup.js
+/extension/assets/
 /extension/test_core.mjs
 
 /cloud/node_modules/

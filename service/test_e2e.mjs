@@ -1,13 +1,14 @@
-// Browser E2E: real service app and CredentialStore, stub school portal, desktop + mobile emulation.
+// Browser E2E: real service app and CredentialStore, stub school portal, desktop + mobile emulation,
+// plus the Chrome extension popup loaded as a real unpacked extension (target "extension-popup").
 // Setup once: npx playwright install chromium webkit. Run: npm run test:e2e [-- device-filter]
 // Needs network for the Pretendard CDN font check.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { chromium, devices, webkit } from "playwright";
 
 import { createApplication } from "./server.mjs";
@@ -358,6 +359,56 @@ for (const target of targets) {
   await browser.close();
 }
 
+// Extension popup: real unpacked extension in Chromium. No school tab here, so it stops at the tab guard.
+if (!only || "extension-popup".includes(only)) {
+  const extension = resolve(import.meta.dirname, "../extension");
+  // Unpacked extension ID = first 32 hex chars of sha256(path), mapped 0-f to a-p.
+  const id = [...createHash("sha256").update(extension).digest("hex").slice(0, 32)].map(c => String.fromCharCode(97 + parseInt(c, 16))).join("");
+  const profile = mkdtempSync(join(tmpdir(), "overnight-e2e-ext-"));
+  const context = await chromium.launchPersistentContext(profile, { channel: "chromium", args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  for (const scheme of ["light", "dark"]) {
+    const name = `${scheme}: font, mascot, validation, tab guard`;
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    try {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 360, height: 560 });
+      await page.goto(`chrome-extension://${id}/popup.html`);
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await page.evaluate(() => document.fonts.check('16px "Pretendard Variable"', "외박") && getComputedStyle(document.body).fontFamily.includes("Pretendard")), "Pretendard not applied");
+      assert.ok(await page.evaluate(() => document.querySelector(".club-mark").naturalWidth > 0), "mascot missing");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "horizontal overflow");
+      const status = async () => (await page.locator("#status").textContent()).trim();
+      await page.click("#submit");
+      assert.equal(await status(), "날짜를 선택해 주세요.");
+      await page.fill("#start", "2020-01-01");
+      await page.click("#check");
+      assert.match(await status(), /지난 날짜는 신청할 수 없어요/);
+      assert.equal(await page.getAttribute("#status", "data-kind"), "error");
+      const day = offset => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+      await page.fill("#start", day(1));
+      await page.fill("#end", day(10));
+      await page.click("#check");
+      assert.match(await status(), /7박 8일/);
+      await page.fill("#end", day(2));
+      await page.click("#submit");
+      await page.waitForFunction(() => /탭을 연 뒤/.test(document.querySelector("#status").textContent), null, { timeout: 5000 });
+      assert.ok(!(await page.locator("#submit").isDisabled()) && !(await page.locator("#check").isDisabled()), "buttons stuck disabled");
+      assert.deepEqual(errors, []);
+      results.push({ device: "extension-popup", name, ok: true });
+    } catch (error) {
+      const file = join(shots, `extension-popup-${scheme}.png`);
+      await page.screenshot({ path: file, fullPage: true }).catch(() => {});
+      results.push({ device: "extension-popup", name, ok: false, error: `${String(error.message).split("\n").slice(0, 3).join(" / ")} (${file})` });
+    }
+    await page.close();
+  }
+  await context.close();
+  rmSync(profile, { recursive: true, force: true });
+}
+
 server.close();
 store.close?.();
 rmSync(directory, { recursive: true, force: true });
@@ -367,4 +418,4 @@ for (const result of results) console.log(`${result.ok ? "PASS" : "FAIL"} [${res
 if (!failed.length) rmSync(shots, { recursive: true, force: true });
 assert.ok(results.length > 0, "no E2E target matched");
 assert.equal(failed.length, 0, `${failed.length}/${results.length} E2E scenarios failed`);
-console.log(`E2E checks passed: ${results.length} scenarios across ${targets.map(target => target.name).join(", ")}`);
+console.log(`E2E checks passed: ${results.length} scenarios across ${[...new Set(results.map(result => result.device))].join(", ")}`);

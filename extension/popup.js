@@ -29,12 +29,12 @@ async function run(mode) {
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !tab.url?.startsWith(DREAM_PREFIX)) {
-    show("통합정보시스템 외박신청 탭을 연 뒤 다시 실행하세요.", "error");
+    show("통합정보시스템 외박신청 탭을 연 뒤 다시 실행해 주세요.", "error");
     return;
   }
 
   setBusy(true);
-  show(mode === "save" ? "신청 중입니다…" : "신청 가능 여부를 확인 중입니다…");
+  show(mode === "save" ? "신청하고 있어요…" : "신청할 수 있는지 확인하고 있어요…");
   try {
     const [{ result }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
@@ -45,7 +45,7 @@ async function run(mode) {
         end: period.end.compact,
       }],
     });
-    if (!result?.ok) throw new Error(result?.message || "포탈 요청에 실패했습니다.");
+    if (!result?.ok) throw new Error(result?.message || "포탈 요청에 실패했어요.");
     show(result.message, "success");
   } catch (error) {
     show(error.message || String(error), "error");
@@ -122,7 +122,7 @@ async function portalTask(request) {
   function parseResponse(text) {
     const documentXml = new DOMParser().parseFromString(text, "application/xml");
     if (documentXml.querySelector("parsererror")) {
-      throw new Error("학교 서버가 로그인 페이지 또는 잘못된 응답을 반환했습니다.");
+      throw new Error("학교 서버가 로그인 페이지나 잘못된 응답을 보냈어요.");
     }
     const parameters = {};
     const datasets = {};
@@ -141,7 +141,7 @@ async function portalTask(request) {
       datasets[node.getAttribute("id")] = rows;
     }
     if (Number(parameters.ErrorCode || 0) !== 0) {
-      throw new Error(parameters.ErrorMsg || "학교 서버가 요청을 거절했습니다.");
+      throw new Error(parameters.ErrorMsg || "학교 서버가 요청을 거절했어요.");
     }
     return { parameters, datasets };
   }
@@ -169,7 +169,7 @@ async function portalTask(request) {
 
   try {
     if (location.origin !== "https://dream.tukorea.ac.kr") {
-      throw new Error("한국공학대학교 통합정보시스템 탭에서만 실행할 수 있습니다.");
+      throw new Error("한국공학대학교 통합정보시스템 탭에서만 실행할 수 있어요.");
     }
 
     const identity = requestParameters();
@@ -177,7 +177,7 @@ async function portalTask(request) {
     let userName = identity.USER_NAME || "";
     try { userName = decodeURIComponent(userName); } catch {}
     if (!userId || !userName) {
-      throw new Error("통합정보시스템 로그인 정보가 없습니다. 다시 로그인해 주세요.");
+      throw new Error("통합정보시스템 로그인 정보가 없어요. 다시 로그인해 주세요.");
     }
 
     const termResult = await transaction(
@@ -185,7 +185,7 @@ async function portalTask(request) {
       { id: "DS_COND", columns: ["mvinTermYn"], row: { mvinTermYn: "1" } },
     );
     const term = termResult.datasets.DS_DORM010?.[0];
-    if (!term?.yy || !term?.tmGbn) throw new Error("현재 생활관 신청 학기를 확인할 수 없습니다.");
+    if (!term?.yy || !term?.tmGbn) throw new Error("현재 생활관 신청 학기를 확인할 수 없어요.");
 
     const residentResult = await transaction(
       `/aff/dorm/DormCtr/findMdstrmLeaveAplyList.do?${MENU}`,
@@ -193,7 +193,7 @@ async function portalTask(request) {
     );
     const resident = residentResult.datasets.DS_DORM100?.[0];
     if (!resident || resident.livstuStGbn !== "2") {
-      throw new Error("현재 생활관 입주 중인 학생만 외박신청할 수 있습니다.");
+      throw new Error("지금 생활관에 입주한 학생만 외박신청할 수 있어요.");
     }
 
     const list = async () => {
@@ -219,12 +219,12 @@ async function portalTask(request) {
       return {
         ok: exact,
         message: exact
-          ? `이미 신청된 기간입니다: ${label}`
-          : `기존 신청 기간(${existing.outStayFrDt} ~ ${existing.outStayToDt})과 겹칩니다.`,
+          ? `이미 신청한 기간이에요: ${label}`
+          : `기존 신청 기간(${existing.outStayFrDt} ~ ${existing.outStayToDt})과 겹쳐요.`,
       };
     }
     if (request.mode === "check") {
-      return { ok: true, message: `신청 가능합니다: ${label}` };
+      return { ok: true, message: `신청할 수 있어요: ${label}` };
     }
 
     const saveColumns = [
@@ -274,8 +274,8 @@ async function portalTask(request) {
       row.outStayFrDt === request.start &&
       row.outStayToDt === request.end,
     );
-    if (!saved) throw new Error("저장 응답 뒤 재조회에서 신청 내역을 확인하지 못했습니다.");
-    return { ok: true, message: `외박신청이 완료되었습니다: ${label}` };
+    if (!saved) throw new Error("저장한 뒤 다시 조회했지만 신청 내역을 확인하지 못했어요.");
+    return { ok: true, message: `외박신청을 완료했어요: ${label}` };
   } catch (error) {
     return { ok: false, message: error.message || String(error) };
   }

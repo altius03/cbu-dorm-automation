@@ -17,7 +17,7 @@ export const DEFAULT_RESIDENCY_SCHEDULES = [
 
 export function parseIsoDate(value) {
   const match = typeof value === "string" && ISO_DATE.exec(value);
-  if (!match) throw new Error("날짜를 선택하세요.");
+  if (!match) throw new Error("날짜를 선택해 주세요.");
 
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -29,7 +29,7 @@ export function parseIsoDate(value) {
     parsed.getUTCMonth() !== month - 1 ||
     parsed.getUTCDate() !== day
   ) {
-    throw new Error("존재하지 않는 날짜입니다.");
+    throw new Error("없는 날짜예요.");
   }
 
   return {
@@ -53,19 +53,19 @@ export function validatePeriod(startValue, endValue, now = new Date()) {
   const dayCount = end.epochDay - start.epochDay + 1;
 
   if (start.epochDay < today.epochDay) {
-    throw new Error("지난 날짜는 신청할 수 없습니다.");
+    throw new Error("지난 날짜는 신청할 수 없어요.");
   }
   if (dayCount < 1) {
-    throw new Error("종료일은 시작일보다 빠를 수 없습니다.");
+    throw new Error("종료일은 시작일보다 빠를 수 없어요.");
   }
   if (dayCount > 8) {
-    throw new Error("한 번에 최대 7박 8일까지만 신청할 수 있습니다.");
+    throw new Error("한 번에 최대 7박 8일까지만 신청할 수 있어요.");
   }
   if (
     start.epochDay === today.epochDay &&
     (now.getHours() > 23 || (now.getHours() === 23 && now.getMinutes() >= 30))
   ) {
-    throw new Error("당일 외박신청 마감 시각인 23:30이 지났습니다.");
+    throw new Error("당일 외박신청 마감 시각인 23:30이 지났어요.");
   }
 
   return { start, end };
@@ -88,7 +88,7 @@ export function groupBatchDates(dates) {
     throw new Error("선택한 날짜를 확인해 주세요.");
   }
   const parsed = dates.map(parseIsoDate).sort((left, right) => left.epochDay - right.epochDay);
-  if (new Set(parsed.map(date => date.iso)).size !== parsed.length) throw new Error("중복된 날짜를 선택할 수 없습니다.");
+  if (new Set(parsed.map(date => date.iso)).size !== parsed.length) throw new Error("같은 날짜를 두 번 선택할 수 없어요.");
 
   const periods = [];
   let start = parsed[0], end = parsed[0];
@@ -137,14 +137,14 @@ export function residencyHorizons(todayValue = localIsoDate(), schedules = DEFAU
 
 export function buildBatchDates(body, todayValue = localIsoDate()) {
   const today = parseIsoDate(todayValue);
-  if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("신청 방식을 선택하세요.");
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("신청 방식을 선택해 주세요.");
   if (!Array.isArray(body.dates) || !body.dates.length || body.dates.length > MAX_BATCH_DATES) {
     throw new Error("선택한 날짜를 확인해 주세요.");
   }
   const dates = body.dates.map(parseIsoDate).sort((left, right) => left.epochDay - right.epochDay);
-  if (new Set(dates.map(date => date.iso)).size !== dates.length) throw new Error("중복된 날짜를 선택할 수 없습니다.");
+  if (new Set(dates.map(date => date.iso)).size !== dates.length) throw new Error("같은 날짜를 두 번 선택할 수 없어요.");
   if (dates[0].epochDay < today.epochDay || dates.at(-1).epochDay >= today.epochDay + MAX_BATCH_DATES) {
-    throw new Error(`오늘부터 ${MAX_BATCH_DATES}일 안의 날짜만 선택할 수 있습니다.`);
+    throw new Error(`오늘부터 ${MAX_BATCH_DATES}일 안의 날짜만 선택할 수 있어요.`);
   }
   return dates.map(date => date.iso);
 }
