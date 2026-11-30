@@ -168,6 +168,17 @@ npm run build
 CLOUD_TEST_DATABASE_URL=postgresql://TEST_USER@127.0.0.1:TEST_PORT/postgres npm run test:cloud
 ```
 
+화면 E2E 테스트는 실제 서비스 코드와 테스트용 학교 포탈로 로그인부터 신청, 중단, 결과 재확인,
+로그아웃, 기록 삭제까지 데스크톱 Chrome, iPhone 13(WebKit), Galaxy S9+, iPad 에뮬레이션에서 눌러 봅니다.
+Pretendard CDN을 불러오므로 네트워크가 필요하고, 브라우저는 처음 한 번만 설치합니다.
+
+```sh
+npm ci
+npx playwright install chromium webkit
+npm run test:e2e              # 전체 기기
+npm run test:e2e -- iphone    # 이름에 iphone이 들어간 기기만
+```
+
 ## 라이선스와 참고 구현
 
 MIT 라이선스로 배포합니다. 이 저장소에는 MIT 라이선스의
