@@ -33,12 +33,12 @@ async function readJson(request) {
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > 16_384) throw new HttpError(413, "요청 본문이 너무 큽니다.");
+    if (size > 16_384) throw new HttpError(413, "요청 본문이 너무 커요.");
     chunks.push(chunk);
   }
   let body;
   try { body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); }
-  catch { throw new HttpError(400, "JSON 요청 형식이 올바르지 않습니다."); }
+  catch { throw new HttpError(400, "JSON 요청 형식이 올바르지 않아요."); }
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "요청 내용을 확인해 주세요.");
   return body;
 }
@@ -71,7 +71,7 @@ export function batchDatesFrom(body, now = koreaNow()) {
       try { validatePeriod(value, value, now); return true; }
       catch { return false; }
     });
-    if (!dates.length || dates.length > MAX_BATCH_DATES) throw new Error("신청 가능한 날짜가 없습니다. 다른 방식을 선택해 주세요.");
+    if (!dates.length || dates.length > MAX_BATCH_DATES) throw new Error("신청할 수 있는 날짜가 없어요. 다른 방식을 선택해 주세요.");
     return dates;
   } catch (error) { throw new HttpError(400, error.message); }
 }
@@ -150,7 +150,7 @@ export function createApplication({
   function withBusy(key, task) {
     if (store.withBusy) return store.withBusy(key, task);
     // ponytail: 단일 서버의 계정별 잠금. 다중 프로세스 운영 시 DB 임대 잠금으로 교체한다.
-    if (busy.has(key)) throw new HttpError(409, "이 계정의 요청을 처리 중입니다. 완료 후 다시 시도해 주세요.");
+    if (busy.has(key)) throw new HttpError(409, "이 계정의 요청을 처리하고 있어요. 끝나면 다시 시도해 주세요.");
     const promise = Promise.resolve().then(task).finally(() => busy.delete(key));
     busy.set(key, promise);
     return promise;
@@ -163,10 +163,10 @@ export function createApplication({
     const origins = publicOrigin ? [...localOrigins, publicOrigin] : localOrigins;
     const origin = origins.find(value => new URL(value).host === request.headers.host);
     if (!origin || (request.headers.origin && request.headers.origin !== origin)) {
-      throw new HttpError(403, "허용되지 않은 서비스 주소입니다.");
+      throw new HttpError(403, "허용되지 않은 서비스 주소예요.");
     }
     const site = request.headers["sec-fetch-site"];
-    if (!allowExternalPage && site && !["same-origin", "none"].includes(site)) throw new HttpError(403, "다른 사이트에서 보낸 요청은 허용하지 않습니다.");
+    if (!allowExternalPage && site && !["same-origin", "none"].includes(site)) throw new HttpError(403, "다른 사이트에서 보낸 요청은 받을 수 없어요.");
     return origin;
   }
 
@@ -178,10 +178,10 @@ export function createApplication({
     const key = auth ? "auth:" + clientAddress(request) : profile ? "profile:" + profile.id : "anonymous:" + clientAddress(request);
     if (store.consumeRate) return store.consumeRate(key, auth ? 10 : 120, 60_000);
     if (!rates.has(key)) {
-      if (rates.size >= 1024) throw new HttpError(429, "요청이 많습니다. 잠시 후 다시 시도해 주세요.");
+      if (rates.size >= 1024) throw new HttpError(429, "요청이 많아요. 잠시 후 다시 시도해 주세요.");
       rates.set(key, { until: timestamp + 60_000, count: 0 });
     }
-    if (++rates.get(key).count > (auth ? 10 : 120)) throw new HttpError(429, "요청이 많습니다. 1분 후 다시 시도해 주세요.");
+    if (++rates.get(key).count > (auth ? 10 : 120)) throw new HttpError(429, "요청이 많아요. 1분 후 다시 시도해 주세요.");
   }
 
   const sign = payload => createHmac("sha256", store.key).update("batch-plan-v1." + payload).digest("base64url");
@@ -190,11 +190,11 @@ export function createApplication({
     const [payload, signature, extra] = token.split(".");
     const expected = Buffer.from(sign(payload || ""));
     const supplied = Buffer.from(signature || "");
-    if (extra || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) throw new HttpError(400, "미리보기 정보가 유효하지 않습니다.");
+    if (extra || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) throw new HttpError(400, "미리보기 정보가 유효하지 않아요.");
     let plan;
     try { plan = JSON.parse(Buffer.from(payload, "base64url")); }
-    catch { throw new HttpError(400, "미리보기 정보가 유효하지 않습니다."); }
-    if (plan.profileId !== profile.id) throw new HttpError(403, "다른 계정의 미리보기입니다.");
+    catch { throw new HttpError(400, "미리보기 정보가 유효하지 않아요."); }
+    if (plan.profileId !== profile.id) throw new HttpError(403, "다른 계정의 미리보기예요.");
     return plan;
   }
 
@@ -213,7 +213,7 @@ export function createApplication({
       } catch (error) {
         await store.updateJob(id, "failed", {
           ...await store.job(profile.id, id),
-          message: error instanceof PortalError ? error.message : "신청 처리가 중단되었습니다. 처리 결과와 학교 신청 내역을 확인해 주세요.",
+          message: error instanceof PortalError ? error.message : "신청 처리가 중단됐어요. 처리 결과와 학교 신청 내역을 확인해 주세요.",
         });
       }
       return store.job(profile.id, id);
@@ -224,7 +224,7 @@ export function createApplication({
     if (existing.results.length !== periods.length || periods.some((period, index) => {
       const saved = existing.results[index];
       return saved.date !== period.date || (saved.end || saved.date) !== (period.end || period.date);
-    })) throw new HttpError(409, "다른 날짜로 사용된 신청 번호입니다. 신청 내용을 다시 확인해 주세요.");
+    })) throw new HttpError(409, "다른 날짜에 이미 쓴 신청 번호예요. 신청 내용을 다시 확인해 주세요.");
   }
 
   function reconciliationRows(applications) {
@@ -240,7 +240,7 @@ export function createApplication({
     const url = new URL(request.url, "http://localhost");
     const cronKind = request.method === "GET" && { "/api/cron/holidays": "holidays", "/api/cron/health": "health", "/api/cron/report": "report" }[url.pathname];
     const origin = cronKind ? "" : guard(request, request.method === "GET" && url.pathname === "/");
-    if (stopping && request.method !== "GET") throw new HttpError(503, "서버가 재시작 중입니다. 잠시 후 다시 시도해 주세요.");
+    if (stopping && request.method !== "GET") throw new HttpError(503, "서버를 다시 시작하고 있어요. 잠시 후 다시 시도해 주세요.");
     if (request.method === "GET" && ["/", "/app.js"].includes(url.pathname)) {
       const body = url.pathname === "/" ? page : script;
       response.writeHead(200, { "Content-Type": url.pathname === "/" ? "text/html; charset=utf-8" : "text/javascript; charset=utf-8", "Content-Length": body.length });
@@ -301,7 +301,7 @@ export function createApplication({
       const profile = await requireProfile(request);
       const credentials = liveCredentials(profile, body);
       const job = await measure(phases, "databaseMs", () => store.job(profile.id, id));
-      if (!job) throw new HttpError(404, "신청 작업을 찾을 수 없습니다.");
+      if (!job) throw new HttpError(404, "신청 작업을 찾을 수 없어요.");
       if (job.status === "running") throw new HttpError(409, "처리 중인 신청은 완료 후 다시 확인해 주세요.");
       const unknown = (job.results || []).map((row, index) => ({ row, index })).filter(item => item.row.status === "unknown");
       if (!unknown.length) return sendJson(response, 200, { job });
@@ -312,7 +312,7 @@ export function createApplication({
         return { index, status: conflict?.type === "same" ? "saved" : conflict ? "overlap" : "not_attempted" };
       });
       const reconciled = await measure(phases, "databaseMs", () => store.reconcileJob(profile.id, id, resolutions));
-      if (!reconciled) throw new HttpError(404, "신청 작업을 찾을 수 없습니다.");
+      if (!reconciled) throw new HttpError(404, "신청 작업을 찾을 수 없어요.");
       return sendJson(response, 200, { job: reconciled, applications });
     }
     if (request.method === "POST" && url.pathname === "/api/logout") {
@@ -336,15 +336,15 @@ export function createApplication({
           const supplied = Buffer.from(String(request.headers["x-setup-token"] || ""));
           const expected = Buffer.from(setupToken);
           const validSetup = setupToken && supplied.length === expected.length && timingSafeEqual(supplied, expected);
-          if (!publicRegistration && !validSetup) throw new HttpError(403, "현재는 새 사용자 로그인을 받을 수 없습니다.");
-          if (validSetup && await store.setupUsed(setupToken)) throw new HttpError(410, "이 로그인 링크는 이미 사용되었습니다.");
+          if (!publicRegistration && !validSetup) throw new HttpError(403, "지금은 새 사용자 로그인을 받지 않아요.");
+          if (validSetup && await store.setupUsed(setupToken)) throw new HttpError(410, "이미 사용한 로그인 링크예요.");
           profile = await measure(phases, "databaseMs", () => store.create(credentials, validSetup ? setupToken : "", { now: now().getTime() }));
         }
         try { return { profile, applications: await measure(phases, "schoolApplicationsMs", () => portal.applications()) }; }
         catch (error) {
           return {
             profile, applications: [],
-            applicationsError: error instanceof PortalError ? error.message : "학교 신청내역을 불러오지 못했습니다.",
+            applicationsError: error instanceof PortalError ? error.message : "학교 신청 내역을 불러오지 못했어요.",
           };
         }
       });
@@ -359,22 +359,22 @@ export function createApplication({
     }
     if (request.method === "POST" && ["/api/register", "/api/reconnect"].includes(url.pathname)) {
       const body = await readJson(request);
-      if (await profileFrom(request)) throw new HttpError(409, "이미 계정이 연결되어 있습니다.");
+      if (await profileFrom(request)) throw new HttpError(409, "이미 계정이 연결돼 있어요.");
       const reconnect = url.pathname === "/api/reconnect";
-      if (!reconnect && !publicRegistration && !setupToken && origin === publicOrigin) throw new HttpError(403, "계정 연결 링크가 필요합니다.");
+      if (!reconnect && !publicRegistration && !setupToken && origin === publicOrigin) throw new HttpError(403, "계정 연결 링크가 필요해요.");
       const registrationToken = !reconnect && !publicRegistration ? setupToken : "";
       const supplied = Buffer.from(String(request.headers["x-setup-token"] || ""));
       const expected = Buffer.from(registrationToken);
-      if (registrationToken && (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))) throw new HttpError(403, "유효한 계정 연결 링크가 필요합니다.");
+      if (registrationToken && (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))) throw new HttpError(403, "유효한 계정 연결 링크가 필요해요.");
       const credentials = credentialsFrom(body);
       if (store.consumeRate) await store.consumeRate("school-login:" + credentials.studentId.toLowerCase(), 5, 60_000);
       const registrationKey = publicRegistration ? "registration:" + createHmac("sha256", store.key).update(credentials.studentId.toLowerCase()).digest("hex") : "registration";
       const profile = await withBusy(registrationKey, async () => {
-        if (registrationToken && await store.setupUsed(registrationToken)) throw new HttpError(410, "이 계정 연결 링크는 이미 사용되었습니다. 저장된 계정 다시 연결을 이용해 주세요.");
+        if (registrationToken && await store.setupUsed(registrationToken)) throw new HttpError(410, "이미 사용한 계정 연결 링크예요. 저장된 계정 다시 연결을 이용해 주세요.");
         await measure(phases, "schoolLoginMs", () => portalFactory(credentials).login());
         if (!reconnect) return store.create(credentials, registrationToken, { now: now().getTime() });
         const existing = await store.reconnect(credentials, { now: now().getTime() });
-        if (!existing) throw new HttpError(403, "다시 연결할 계정이 없습니다. 최초 계정 연결 링크를 이용해 주세요.");
+        if (!existing) throw new HttpError(403, "다시 연결할 계정이 없어요. 처음 받은 계정 연결 링크를 이용해 주세요.");
         return existing;
       });
       response.setHeader("Set-Cookie", cookie(profile.token));
@@ -388,7 +388,7 @@ export function createApplication({
       const payload = Buffer.from(JSON.stringify({ id, profileId: profile.id, dates, expires: now().getTime() + 600_000 })).toString("base64url");
       return sendJson(response, 200, {
         id, dates, periods, plan: payload + "." + sign(payload),
-        message: `총 ${dates.length}일을 ${periods.length}개 기간으로 신청합니다.`,
+        message: `총 ${dates.length}일을 ${periods.length}개 기간으로 신청해요.`,
       });
     }
     if (request.method === "POST" && url.pathname === "/api/batch/apply") {
@@ -402,7 +402,7 @@ export function createApplication({
         matchJob(existing, periods);
         return sendJson(response, 200, { job: existing });
       }
-      if (plan.expires <= now().getTime()) throw new HttpError(409, "미리보기가 만료되었습니다. 대상 날짜를 다시 확인해 주세요.");
+      if (plan.expires <= now().getTime()) throw new HttpError(409, "미리보기가 만료됐어요. 대상 날짜를 다시 확인해 주세요.");
       for (const date of plan.dates) periodFrom({ start: date }, koreaNow(now()));
       const job = await measure(phases, "schoolApplyMs", () => startJob(profile, plan.id, periods, options => portalFactory(credentials).applyMany(periods, options)));
       return sendJson(response, 200, { job });
@@ -412,7 +412,7 @@ export function createApplication({
       if (typeof id !== "string") throw new HttpError(400, "처리 중인 신청을 선택해 주세요.");
       const profile = await requireProfile(request);
       const job = await store.job(profile.id, id);
-      if (!job) throw new HttpError(404, "신청 작업을 찾을 수 없습니다.");
+      if (!job) throw new HttpError(404, "신청 작업을 찾을 수 없어요.");
       if (store.cancelJob) await store.cancelJob(profile.id, id);
       else if (job.status === "running") await store.updateJob(id, "running", { ...job, cancelRequested: true });
       return sendJson(response, 200, { job: await store.job(profile.id, id) });
@@ -435,8 +435,8 @@ export function createApplication({
         }
         const { start, end } = periodFrom(body, koreaNow(now()));
         const job = await measure(phases, "dispatchMs", () => startJob(profile, body.id, [start.compact], async ({ onProgress, shouldStop }) => {
-          if (await shouldStop()) return { status: "cancelled", results: [{ date: start.compact, end: end.compact, status: "not_attempted" }], message: "신청을 중단했습니다." };
-          await onProgress({ results: [{ date: start.compact, end: end.compact, status: "unknown" }], message: "신청 결과를 확인하고 있습니다." });
+          if (await shouldStop()) return { status: "cancelled", results: [{ date: start.compact, end: end.compact, status: "not_attempted" }], message: "신청을 중단했어요." };
+          await onProgress({ results: [{ date: start.compact, end: end.compact, status: "unknown" }], message: "신청 결과를 확인하고 있어요." });
           const result = await portalFactory(credentials).apply(start.compact, end.compact, { shouldStop });
           return { ...result, results: [{ date: start.compact, end: end.compact, status: result.status === "cancelled" ? "not_attempted" : result.status }] };
         }, end.compact));
@@ -452,7 +452,7 @@ export function createApplication({
       response.setHeader("Set-Cookie", cookie("", 0));
       return sendJson(response, 200, { deleted: true });
     }
-    throw new HttpError(404, "페이지를 찾을 수 없습니다.");
+    throw new HttpError(404, "페이지를 찾을 수 없어요.");
   }
 
   async function handler(request, response) {
@@ -464,7 +464,7 @@ export function createApplication({
     const routeName = knownRoutes.has(pathname) ? pathname : "other";
     response.setHeader("X-Request-Id", requestId);
     response.setHeader("Cache-Control", "no-store");
-    response.setHeader("Content-Security-Policy", "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'");
+    response.setHeader("Content-Security-Policy", "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net");
     response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     response.setHeader("Referrer-Policy", "no-referrer");
     response.setHeader("X-Content-Type-Options", "nosniff");
@@ -475,7 +475,7 @@ export function createApplication({
       else {
         const status = error instanceof HttpError ? error.status : error instanceof PortalError ? 502 : 500;
         if (status === 429) response.setHeader("Retry-After", "60");
-        sendJson(response, status, { error: status === 500 ? "서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." : error.message, requestId });
+        sendJson(response, status, { error: status === 500 ? "서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요." : error.message, requestId });
       }
     } finally {
       // URL, 본문, 쿠키, 학교 응답 및 예외 원문은 비밀값을 포함할 수 있어 기록하지 않는다.
@@ -494,7 +494,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     secureCookie: process.env.NODE_ENV === "production" || process.env.OVERNIGHT_SECURE_COOKIE === "1",
   });
   let ready = false;
-  const server = createServer((request, response) => ready ? app.handler(request, response) : sendJson(response, 503, { error: "서버를 준비하고 있습니다." }));
+  const server = createServer((request, response) => ready ? app.handler(request, response) : sendJson(response, 503, { error: "서버를 준비하고 있어요." }));
   server.requestTimeout = 35_000;
   server.headersTimeout = 10_000;
   const host = process.env.HOST || "127.0.0.1";

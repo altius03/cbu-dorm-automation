@@ -28,7 +28,7 @@ function jobResult(value) {
       || result.results.some(row => !row || typeof row !== "object" || Array.isArray(row) || typeof row.status !== "string")) throw new Error();
     return result;
   } catch {
-    throw new Error("저장된 일괄신청 결과가 손상되었습니다. DB 백업과 학교 신청 내역을 확인해 주세요.");
+    throw new Error("저장된 일괄신청 결과가 손상됐어요. DB 백업과 학교 신청 내역을 확인해 주세요.");
   }
 }
 
@@ -41,10 +41,10 @@ function completed(result) {
   const summary = Object.fromEntries(statuses.map(status => [status, result.results.filter(row => row.status === status).length]));
   const outcome = result.cancelRequested ? "cancelled" : summary.unknown || summary.not_attempted ? "partial" : "batch";
   const message = outcome === "cancelled"
-    ? "남은 신청을 중단했습니다. 이미 접수된 날짜는 유지됩니다."
-    : summary.unknown ? "확인이 필요한 결과가 있습니다. 학교 신청 내역을 확인해 주세요."
-      : summary.not_attempted ? "학교 신청내역에서 확인되지 않은 기간이 있습니다. 필요한 날짜만 다시 신청해 주세요."
-        : "모든 신청 결과를 확인했습니다.";
+    ? "남은 신청을 중단했어요. 이미 접수된 날짜는 그대로 남아요."
+    : summary.unknown ? "확인이 필요한 결과가 있어요. 학교 신청 내역을 확인해 주세요."
+      : summary.not_attempted ? "학교 신청 내역에서 확인되지 않은 기간이 있어요. 필요한 날짜만 다시 신청해 주세요."
+        : "모든 신청 결과를 확인했어요.";
   return { ...result, summary, outcome, message };
 }
 
@@ -229,17 +229,17 @@ export class CredentialStore {
 
   createJob(id, profileId, dates) {
     this.database.prepare("INSERT INTO batch_jobs VALUES (?, ?, 'running', ?, ?)").run(
-      id, profileId, JSON.stringify({ results: dates.map(item => typeof item === "string" ? { date: item, status: "not_attempted" } : { date: item.date, end: item.end || item.date, status: "not_attempted" }), message: "일괄신청을 처리하고 있습니다." }), new Date().toISOString(),
+      id, profileId, JSON.stringify({ results: dates.map(item => typeof item === "string" ? { date: item, status: "not_attempted" } : { date: item.date, end: item.end || item.date, status: "not_attempted" }), message: "일괄신청을 처리하고 있어요." }), new Date().toISOString(),
     );
   }
 
   updateJob(id, status, result) {
-    if (!["running", "done", "failed", "interrupted"].includes(status)) throw new Error("잘못된 일괄신청 상태입니다.");
+    if (!["running", "done", "failed", "interrupted"].includes(status)) throw new Error("잘못된 일괄신청 상태예요.");
     const serialized = JSON.stringify(result);
     jobResult(serialized);
     const updated = this.database.prepare("UPDATE batch_jobs SET status = ?, result = ?, updated_at = ? WHERE id = ? AND status = 'running'")
       .run(status, serialized, new Date().toISOString(), id);
-    if (updated.changes !== 1) throw new Error("종료되었거나 존재하지 않는 일괄신청 작업입니다.");
+    if (updated.changes !== 1) throw new Error("이미 끝났거나 없는 일괄신청 작업이에요.");
   }
 
   job(profileId, id = null) {
@@ -250,7 +250,7 @@ export class CredentialStore {
   }
 
   jobs(profileId, limit = 10) {
-    if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error("조회할 작업 개수가 올바르지 않습니다.");
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error("조회할 작업 개수가 올바르지 않아요.");
     return this.database.prepare("SELECT * FROM batch_jobs WHERE profile_id = ? ORDER BY updated_at DESC, rowid DESC LIMIT ?")
       .all(profileId, limit).map(storedJob);
   }
@@ -265,7 +265,7 @@ export class CredentialStore {
         return storedJob(row);
       }
       const result = completed(jobResult(row.result));
-      result.message = "요청이 중단되었습니다. 확인 필요 결과는 학교 신청내역과 다시 대조해 주세요.";
+      result.message = "요청이 중단됐어요. 확인이 필요한 결과는 학교 신청 내역과 다시 대조해 주세요.";
       this.database.prepare("UPDATE batch_jobs SET status = 'interrupted', result = ?, updated_at = ? WHERE id = ?")
         .run(JSON.stringify(result), new Date().toISOString(), id);
       this.database.exec("COMMIT");
@@ -327,7 +327,7 @@ export class CredentialStore {
       for (const row of this.database.prepare("SELECT id, result FROM batch_jobs WHERE status = 'running'").all()) {
         this.updateJob(row.id, "interrupted", {
           ...jobResult(row.result),
-          message: "서버가 재시작되어 처리가 중단되었습니다. 확인되지 않은 날짜는 학교 신청 내역에서 확인한 뒤 다시 신청해 주세요.",
+          message: "서버가 다시 시작되면서 처리가 중단됐어요. 확인되지 않은 날짜는 학교 신청 내역에서 확인한 뒤 다시 신청해 주세요.",
         });
       }
       // 확인 필요 결과는 날짜가 지나도 남긴다. 완전히 확인된 결과만 30일 뒤 정리한다.

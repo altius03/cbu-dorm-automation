@@ -37,6 +37,6 @@ export default async function handler(request, response) {
     // Never emit a DB URL, credential, raw SQL error, or environment value.
     if (response.headersSent) return response.destroy();
     response.writeHead(503, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-    response.end(JSON.stringify({ error: "서비스를 준비하고 있습니다. 잠시 후 다시 시도해 주세요." }));
+    response.end(JSON.stringify({ error: "서비스를 준비하고 있어요. 잠시 후 다시 시도해 주세요." }));
   }
 }

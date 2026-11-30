@@ -115,6 +115,8 @@ try {
   assert.equal(html.status, 200);
   assert.equal((await call("/", { headers: { "Sec-Fetch-Site": "cross-site" } })).status, 200);
   assert.match(html.body, /id="login-form"/);
+  assert.match(html.headers["content-security-policy"], /style-src 'self' 'unsafe-inline' https:\/\/cdn\.jsdelivr\.net; font-src 'self' https:\/\/cdn\.jsdelivr\.net/);
+  assert.doesNotMatch(html.headers["content-security-policy"], /script-src[^;]*jsdelivr/);
   assert.match(html.body, /id="calendar-grid"/);
   assert.match(html.body, /오늘 포함 7일/);
   assert.doesNotMatch(html.body, /저장된 계정 다시 연결|계정 연결/);

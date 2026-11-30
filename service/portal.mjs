@@ -35,7 +35,7 @@ function xmlDecode(value) {
     const code = /^#x[0-9a-f]+$/i.test(entity) ? Number.parseInt(entity.slice(2), 16)
       : /^#\d+$/.test(entity) ? Number(entity.slice(1)) : NaN;
     if (![9, 10, 13].includes(code) && !(code >= 32 && code <= 0xd7ff) && !(code >= 0xe000 && code <= 0xfffd) && !(code >= 0x10000 && code <= 0x10ffff)) {
-      throw new PortalError("학교 서버의 XML 문자 형식이 올바르지 않습니다.");
+      throw new PortalError("학교 서버의 XML 문자 형식이 올바르지 않아요.");
     }
     return String.fromCodePoint(code);
   });
@@ -43,7 +43,7 @@ function xmlDecode(value) {
 
 // Nexacro의 작은 XML 응답만 읽는다. 알 수 없는 구조를 빈 신청 내역으로 해석하지 않는다.
 function parseXml(text) {
-  const invalid = () => { throw new PortalError("학교 서버가 로그인 페이지 또는 잘못된 응답을 반환했습니다."); };
+  const invalid = () => { throw new PortalError("학교 서버가 로그인 페이지나 잘못된 응답을 보냈어요."); };
   if (typeof text !== "string" || text.length > 2 * 1024 * 1024 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) invalid();
   const document = { children: [], text: "" };
   const stack = [document];
@@ -116,7 +116,7 @@ export function parseResponse(text) {
   const root = parseXml(text);
   const parameters = {};
   const datasets = {};
-  const invalid = () => { throw new PortalError("학교 서버의 데이터 구조를 확인할 수 없습니다."); };
+  const invalid = () => { throw new PortalError("학교 서버의 데이터 구조를 확인할 수 없어요."); };
   const put = (target, node, value) => {
     const id = node.attributes.id;
     if (!id || Object.hasOwn(target, id)) invalid();
@@ -147,8 +147,8 @@ export function parseResponse(text) {
       put(datasets, node, rows);
     } else invalid();
   }
-  if (!/^-?\d+$/.test(parameters.ErrorCode?.trim() || "")) throw new PortalError("학교 서버의 처리 결과를 확인할 수 없습니다.");
-  if (Number(parameters.ErrorCode) !== 0) throw new PortalError("학교 서버가 요청을 거절했습니다. 포탈에서 신청 조건을 확인해 주세요.");
+  if (!/^-?\d+$/.test(parameters.ErrorCode?.trim() || "")) throw new PortalError("학교 서버의 처리 결과를 확인할 수 없어요.");
+  if (Number(parameters.ErrorCode) !== 0) throw new PortalError("학교 서버가 요청을 거절했어요. 포탈에서 신청 조건을 확인해 주세요.");
   return { parameters, datasets };
 }
 
@@ -201,7 +201,7 @@ class CookieJar {
       this.cookies.delete(key);
       return;
     }
-    if (!this.cookies.has(key) && this.cookies.size >= 256) throw new PortalError("학교 로그인 쿠키 수가 제한을 초과했습니다.");
+    if (!this.cookies.has(key) && this.cookies.size >= 256) throw new PortalError("학교 로그인 쿠키 수가 제한을 넘었어요.");
     this.cookies.set(key, { name, value, domain, hostOnly, path, expires, secure });
   }
 
@@ -240,7 +240,7 @@ function schoolUrl(url) {
   const target = new URL(url);
   if (target.protocol !== "https:" || target.username || target.password || (target.port && target.port !== "443") ||
       !["dream.tukorea.ac.kr", "ksc.tukorea.ac.kr", "portal.tukorea.ac.kr"].includes(target.hostname)) {
-    throw new PortalError("허용되지 않은 학교 로그인 주소입니다.");
+    throw new PortalError("허용되지 않은 학교 로그인 주소예요.");
   }
   return target;
 }
@@ -249,7 +249,7 @@ function bufferedHttpsRequest(url, { method, body, headers, timeoutMs }, request
   const target = schoolUrl(url);
   const payload = body instanceof URLSearchParams ? body.toString() : body;
   if (payload !== undefined && typeof payload !== "string" && !Buffer.isBuffer(payload)) {
-    throw new PortalError("학교 서버 요청 본문 형식이 올바르지 않습니다.");
+    throw new PortalError("학교 서버 요청 본문 형식이 올바르지 않아요.");
   }
   const requestHeaders = Object.fromEntries(headers.entries());
   if (payload !== undefined && !headers.has("content-length")) {
@@ -269,12 +269,12 @@ function bufferedHttpsRequest(url, { method, body, headers, timeoutMs }, request
       const chunks = [];
       let size = 0;
       response.on("error", fail);
-      response.on("aborted", () => fail(new PortalError("학교 서버 응답이 중단되었습니다.")));
-      response.on("close", () => { if (!settled) fail(new PortalError("학교 서버 응답이 중단되었습니다.")); });
+      response.on("aborted", () => fail(new PortalError("학교 서버 응답이 중단됐어요.")));
+      response.on("close", () => { if (!settled) fail(new PortalError("학교 서버 응답이 중단됐어요.")); });
       response.on("data", chunk => {
         size += chunk.length;
         if (size > 2 * 1024 * 1024) {
-          const error = new PortalError("학교 서버 응답 크기가 제한을 초과했습니다.");
+          const error = new PortalError("학교 서버 응답 크기가 제한을 넘었어요.");
           fail(error);
           request.destroy(error);
         }
@@ -299,12 +299,12 @@ function bufferedHttpsRequest(url, { method, body, headers, timeoutMs }, request
             text: async () => responseBody.toString("utf8"),
           });
         } catch {
-          fail(new PortalError("학교 서버 응답 헤더를 읽을 수 없습니다."));
+          fail(new PortalError("학교 서버 응답 헤더를 읽을 수 없어요."));
         }
       });
     });
     timer = setTimeout(() => {
-      const error = new PortalError("학교 서버 응답 시간이 초과되었습니다.");
+      const error = new PortalError("학교 서버 응답 시간이 초과됐어요.");
       fail(error);
       request.destroy(error);
     }, timeoutMs);
@@ -332,7 +332,7 @@ class SessionFetch {
     const deadline = Date.now() + this.timeoutMs;
 
     for (let redirectCount = 0; redirectCount <= 10; redirectCount += 1) {
-      if (Date.now() >= deadline) throw new PortalError("학교 서버 응답 시간이 초과되었습니다.");
+      if (Date.now() >= deadline) throw new PortalError("학교 서버 응답 시간이 초과됐어요.");
       if (!headers.has("User-Agent")) {
         headers.set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36");
       }
@@ -353,9 +353,9 @@ class SessionFetch {
         response.url = currentUrl.href;
         return response;
       }
-      if (options.redirect === "error") throw new PortalError("학교 서버가 로그인 이동을 요청했습니다. 다시 연결해 주세요.");
+      if (options.redirect === "error") throw new PortalError("학교 서버가 로그인 이동을 요청했어요. 다시 연결해 주세요.");
       const redirectLocation = response.headers.get("location");
-      if (!redirectLocation) throw new PortalError("학교 로그인 이동 주소를 확인할 수 없습니다.");
+      if (!redirectLocation) throw new PortalError("학교 로그인 이동 주소를 확인할 수 없어요.");
       const previousUrl = currentUrl;
       currentUrl = schoolUrl(new URL(redirectLocation, currentUrl));
       if (response.status === 303 || ([301, 302].includes(response.status) && method === "POST")) {
@@ -364,14 +364,14 @@ class SessionFetch {
         headers = new Headers();
         headers.set("Referer", previousUrl.origin === currentUrl.origin ? previousUrl.href : `${previousUrl.origin}/`);
       } else if (!["GET", "HEAD"].includes(method)) {
-        throw new PortalError("학교 서버가 요청 재전송을 요구하여 처리를 중단했습니다.");
+        throw new PortalError("학교 서버가 요청을 다시 보내라고 해서 처리를 중단했어요.");
       } else if (previousUrl.origin !== currentUrl.origin) {
         headers.delete("Authorization");
         headers.delete("Origin");
         headers.set("Referer", `${previousUrl.origin}/`);
       }
     }
-    throw new PortalError("학교 로그인 리디렉션이 너무 많이 발생했습니다.");
+    throw new PortalError("학교 로그인 리디렉션이 너무 많아요.");
   }
 }
 
@@ -398,7 +398,7 @@ function koreaTodayCompact(now = new Date()) {
 }
 
 function compactDate(value) {
-  if (typeof value !== "string" || !/^\d{8}$/.test(value)) throw new Error("신청 날짜가 올바르지 않습니다.");
+  if (typeof value !== "string" || !/^\d{8}$/.test(value)) throw new Error("신청 날짜가 올바르지 않아요.");
   return parseIsoDate(`${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6)}`);
 }
 
@@ -431,10 +431,10 @@ export class TukoreaPortal {
       const returnUrl = `${DREAM}/nx/`;
       const loginUrl = `${SSO}/sso/login_stand.jsp?returnurl=${returnUrl}`;
       const loginPage = await this.http.request(loginUrl);
-      if (!loginPage.ok) throw new PortalError("학교 로그인 페이지를 불러올 수 없습니다.");
+      if (!loginPage.ok) throw new PortalError("학교 로그인 페이지를 불러올 수 없어요.");
       const html = await loginPage.text();
       const keyHex = html.match(/keyHex\s*=\s*"([0-9a-f]{32})"/i)?.[1];
-      if (!keyHex) throw new PortalError("학교 로그인 암호화 키를 확인할 수 없습니다.");
+      if (!keyHex) throw new PortalError("학교 로그인 암호화 키를 확인할 수 없어요.");
 
       const timestamp = String(Date.now());
       const fields = new URLSearchParams({
@@ -454,23 +454,23 @@ export class TukoreaPortal {
         body: fields,
       });
       const loginResult = await loginResponse.text();
-      if (!loginResponse.ok) throw new PortalError("학교 로그인 서버가 요청을 처리하지 못했습니다.");
+      if (!loginResponse.ok) throw new PortalError("학교 로그인 서버가 요청을 처리하지 못했어요.");
       if (/인증에 실패했습니다/.test(loginResult)) {
-        throw new PortalError("학교 SSO가 전송된 로그인 정보를 거절했습니다. 포탈 로그인 화면에서 사용하는 아이디인지 확인해 주세요.");
+        throw new PortalError("학교 SSO가 로그인 정보를 거절했어요. 포탈 로그인 화면에서 쓰는 아이디인지 확인해 주세요.");
       }
       await this.http.request(`${DREAM}/com/SsoCtr/initPageWork.do?loginGbn=sso`, {
         headers: { Referer: "https://portal.tukorea.ac.kr/" },
       });
       const login = await this.transaction("/com/SsoCtr/isLogin.do");
       if (login.datasets.DS_LOGINCONFIRM?.[0]?.isLogin !== "1") {
-        throw new PortalError("학교 포탈 로그인에 실패했습니다. 학번과 비밀번호를 확인해 주세요.");
+        throw new PortalError("학교 포탈 로그인에 실패했어요. 학번과 비밀번호를 확인해 주세요.");
       }
       this.session = login.datasets.DS_SESSIONINFO?.[0] || {};
       this.authenticated = true;
       return this.session;
     } catch (error) {
       if (error instanceof PortalError) throw error;
-      throw new PortalError("학교 로그인 서버에 연결할 수 없습니다.", { cause: error });
+      throw new PortalError("학교 로그인 서버에 연결할 수 없어요.", { cause: error });
     }
   }
 
@@ -508,7 +508,7 @@ export class TukoreaPortal {
       });
     } catch (error) {
       if (error instanceof PortalError) throw error;
-      throw new PortalError("학교 서버에 연결할 수 없습니다.", { cause: error });
+      throw new PortalError("학교 서버에 연결할 수 없어요.", { cause: error });
     }
     if (!response.ok) throw new PortalError(`학교 서버 HTTP 오류: ${response.status}`);
     return parseResponse(await response.text());
@@ -529,7 +529,7 @@ export class TukoreaPortal {
       userId = profile?.persNo || userId;
       userName = profile?.userNm || "";
     }
-    if (!userId || !userName) throw new PortalError("로그인한 학생 정보를 확인할 수 없습니다.");
+    if (!userId || !userName) throw new PortalError("로그인한 학생 정보를 확인할 수 없어요.");
     return { userId, userName };
   }
 
@@ -541,7 +541,7 @@ export class TukoreaPortal {
       { id: "DS_COND", columns: ["mvinTermYn"], row: { mvinTermYn: "1" } },
     );
     const term = termResult.datasets.DS_DORM010?.[0];
-    if (!term?.yy || !term?.tmGbn) throw new PortalError("현재 생활관 신청 학기를 확인할 수 없습니다.");
+    if (!term?.yy || !term?.tmGbn) throw new PortalError("현재 생활관 신청 학기를 확인할 수 없어요.");
 
     const condition = {
       id: "DS_COND",
@@ -556,7 +556,7 @@ export class TukoreaPortal {
       );
       resident = residentResult.datasets.DS_DORM100?.[0];
       if (!resident?.livstuNo || resident.livstuStGbn !== "2" || (resident.schregNo && resident.schregNo !== userId)) {
-        throw new PortalError("현재 생활관 입주 중인 학생만 외박신청할 수 있습니다.");
+        throw new PortalError("지금 생활관에 입주한 학생만 외박신청할 수 있어요.");
       }
     }
 
@@ -569,7 +569,7 @@ export class TukoreaPortal {
           !/^\d+$/.test(row.outStayStGbn || "") || (row.schregNo && row.schregNo !== userId) ||
           (resident && row.livstuNo && row.livstuNo !== resident.livstuNo),
         )) throw new Error();
-      } catch { throw new PortalError("기존 신청 내역을 확인할 수 없습니다. 신청을 중단합니다."); }
+      } catch { throw new PortalError("기존 신청 내역을 확인할 수 없어서 신청을 중단했어요."); }
       return rows;
     };
     return { term, resident, list };
@@ -607,28 +607,28 @@ export class TukoreaPortal {
 
   async apply(start, end, { dryRun = false, shouldStop = () => false } = {}) {
     validateApplicationPeriod(start, end, this.now());
-    if (await shouldStop()) return { status: "cancelled", message: "신청을 중단했습니다." };
+    if (await shouldStop()) return { status: "cancelled", message: "신청을 중단했어요." };
     const context = await this.applicationContext();
     const conflict = findConflict(await context.list(), start, end);
     const label = `${start.slice(0, 4)}-${start.slice(4, 6)}-${start.slice(6)} ~ ${end.slice(0, 4)}-${end.slice(4, 6)}-${end.slice(6)}`;
-    if (conflict?.type === "same") return { status: "exists", message: `이미 신청된 기간입니다: ${label}` };
+    if (conflict?.type === "same") return { status: "exists", message: `이미 신청한 기간이에요: ${label}` };
     if (conflict?.type === "overlap") {
-      const error = new PortalError(`기존 신청 기간(${conflict.row.outStayFrDt} ~ ${conflict.row.outStayToDt})과 겹칩니다.`);
+      const error = new PortalError(`기존 신청 기간(${conflict.row.outStayFrDt} ~ ${conflict.row.outStayToDt})과 겹쳐요.`);
       error.code = "OVERLAP";
       throw error;
     }
     if (dryRun) {
       validateApplicationPeriod(start, end, this.now());
-      return { status: "available", message: `신청 가능합니다: ${label}` };
+      return { status: "available", message: `신청할 수 있어요: ${label}` };
     }
 
-    if (await shouldStop()) return { status: "cancelled", message: "신청을 중단했습니다." };
+    if (await shouldStop()) return { status: "cancelled", message: "신청을 중단했어요." };
     const saved = await this.saveAndVerify(context, start, end, shouldStop);
-    if (saved.cancelled) return { status: "cancelled", message: "신청을 중단했습니다." };
+    if (saved.cancelled) return { status: "cancelled", message: "신청을 중단했어요." };
     const { count } = saved;
     return {
       status: "saved",
-      message: `외박신청이 완료되었습니다: ${label}${count ? ` (현재 자유외박 ${count}회)` : ""}`,
+      message: `외박신청을 완료했어요: ${label}${count ? ` (현재 자유외박 ${count}회)` : ""}`,
     };
   }
 
@@ -643,28 +643,28 @@ export class TukoreaPortal {
     }
     let rows;
     try { rows = await context.list(); }
-    catch { throw new PortalError("신청 결과를 확인할 수 없습니다. 학교 포탈의 신청 내역을 확인해 주세요."); }
+    catch { throw new PortalError("신청 결과를 확인할 수 없어요. 학교 포탈의 신청 내역을 확인해 주세요."); }
     if (!rows.some(row => row.outStayStGbn !== "3" && row.outStayFrDt === start && row.outStayToDt === end)) {
-      throw new PortalError("재조회에서 신청을 확인하지 못했습니다. 학교 포탈의 신청 내역을 확인해 주세요.");
+      throw new PortalError("다시 조회했지만 신청을 확인하지 못했어요. 학교 포탈의 신청 내역을 확인해 주세요.");
     }
     return { count, rows };
   }
 
   async applyMany(periods, { onProgress = () => {}, shouldStop = () => false } = {}) {
     if (!Array.isArray(periods) || !periods.length || periods.length > MAX_BATCH_DATES) {
-      throw new PortalError("일괄신청 날짜가 올바르지 않습니다.");
+      throw new PortalError("일괄신청 날짜가 올바르지 않아요.");
     }
     const results = periods.map(period => {
       const date = typeof period === "string" ? period : period?.date;
       const end = typeof period === "string" ? period : period?.end || date;
       if (typeof date !== "string" || typeof end !== "string" || !/^\d{8}$/.test(date) || !/^\d{8}$/.test(end)) {
-        throw new PortalError("일괄신청 날짜가 올바르지 않습니다.");
+        throw new PortalError("일괄신청 날짜가 올바르지 않아요.");
       }
       validateApplicationPeriod(date, end, this.now());
       return { date, end, status: "not_attempted" };
     }).sort((left, right) => left.date.localeCompare(right.date));
     if (results.some((period, index) => index && period.date <= results[index - 1].end)) {
-      throw new PortalError("겹치는 일괄신청 기간이 있습니다.");
+      throw new PortalError("겹치는 일괄신청 기간이 있어요.");
     }
     let cancelled = false;
     let stoppedReason = "";
@@ -673,7 +673,7 @@ export class TukoreaPortal {
       const partial = summary.unknown > 0 || summary.not_attempted > 0;
       return {
         status: cancelled ? "cancelled" : partial ? "partial" : "batch", summary, results: results.map(item => ({ ...item })),
-        message: `${cancelled ? "일괄신청을 중단했습니다. " : stoppedReason ? `${stoppedReason} ` : ""}${summary.saved}개 기간 신청 완료, ${summary.exists + summary.overlap}개 기존 신청으로 제외, ${summary.unknown}개 확인 필요, ${summary.not_attempted}개 미처리`,
+        message: `${cancelled ? "일괄신청을 중단했어요. " : stoppedReason ? `${stoppedReason} ` : ""}${summary.saved}개 기간 신청 완료, ${summary.exists + summary.overlap}개 기존 신청으로 제외, ${summary.unknown}개 확인 필요, ${summary.not_attempted}개 미처리`,
       };
     };
     if (await shouldStop()) { cancelled = true; return report(); }

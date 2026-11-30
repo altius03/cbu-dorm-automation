@@ -24,17 +24,17 @@ function datesForJob(dates) {
     if (end < date || parsed[1].epochDay - parsed[0].epochDay >= 8) throw new HttpError(400, "신청 기간을 확인해 주세요.");
     return { date, end, status: "not_attempted" };
   });
-  if (new Set(result.map(row => row.date)).size !== result.length) throw new HttpError(400, "중복된 신청 날짜입니다.");
+  if (new Set(result.map(row => row.date)).size !== result.length) throw new HttpError(400, "중복된 신청 날짜예요.");
   return result;
 }
 
 function completeResult(result, cancelled = false) {
   const summary = Object.fromEntries([...terminalDate].map(status => [status, result.results.filter(row => row.status === status).length]));
   const outcome = cancelled ? "cancelled" : summary.unknown || summary.not_attempted ? "partial" : "batch";
-  const message = outcome === "cancelled" ? "남은 신청을 중단했습니다. 이미 접수된 날짜는 유지됩니다."
-    : summary.unknown ? "확인이 필요한 결과가 있습니다. 학교 신청 내역을 확인해 주세요."
-      : summary.not_attempted ? "학교 신청내역에서 확인되지 않은 기간이 있습니다. 필요한 날짜만 다시 신청해 주세요."
-        : "모든 신청 결과를 확인했습니다.";
+  const message = outcome === "cancelled" ? "남은 신청을 중단했어요. 이미 접수된 날짜는 그대로 남아요."
+    : summary.unknown ? "확인이 필요한 결과가 있어요. 학교 신청 내역을 확인해 주세요."
+      : summary.not_attempted ? "학교 신청 내역에서 확인되지 않은 기간이 있어요. 필요한 날짜만 다시 신청해 주세요."
+        : "모든 신청 결과를 확인했어요.";
   return { ...result, summary, outcome, message };
 }
 
@@ -71,7 +71,7 @@ export class PostgresStore {
   async transaction(task) { await this.ready(); return this.sql.begin(task); }
   async health() {
     const [row] = await this.q("SELECT current_setting('transaction_read_only') AS read_only");
-    if (row.read_only !== "off") throw new HttpError(503, "데이터베이스가 읽기 전용 상태입니다.");
+    if (row.read_only !== "off") throw new HttpError(503, "데이터베이스가 읽기 전용 상태예요.");
     return true;
   }
   async setupUsed(token) { return (await this.q(`SELECT 1 FROM ${this.t.used_setup_tokens} WHERE token_hash = $1`, [tokenHash(token)])).length > 0; }
@@ -87,7 +87,7 @@ export class PostgresStore {
         return { id, token, createdAt: iso(row.created_at) };
       });
     } catch (error) {
-      if (error.code === "23505") throw new HttpError(409, "이미 연결된 계정이거나 사용한 연결 링크입니다. 저장된 계정 다시 연결을 이용해 주세요.");
+      if (error.code === "23505") throw new HttpError(409, "이미 연결된 계정이거나 사용한 연결 링크예요. 저장된 계정 다시 연결을 이용해 주세요.");
       throw error;
     }
   }
@@ -122,7 +122,7 @@ export class PostgresStore {
     return this.transaction(async tx => {
       const [profile] = await this.q(`SELECT id FROM ${this.t.profiles} WHERE id = $1 FOR UPDATE`, [id], tx);
       if (!profile) return false;
-      if ((await this.q(`SELECT 1 FROM ${this.t.batch_jobs} WHERE profile_id = $1 AND status = 'running'`, [id], tx)).length) throw new HttpError(409, "신청 처리 중에는 계정을 삭제할 수 없습니다.");
+      if ((await this.q(`SELECT 1 FROM ${this.t.batch_jobs} WHERE profile_id = $1 AND status = 'running'`, [id], tx)).length) throw new HttpError(409, "신청을 처리하는 중에는 계정을 삭제할 수 없어요.");
       await this.q(`DELETE FROM ${this.t.profiles} WHERE id = $1`, [id], tx);
       return true;
     });
@@ -137,14 +137,14 @@ export class PostgresStore {
         const [existing] = await this.q(`SELECT * FROM ${this.t.batch_jobs} WHERE id = $1`, [id], tx);
         if (existing) {
           const periods = rows => rows.map(({ date, end }) => [date, end || date]);
-          if (existing.profile_id !== profileId || JSON.stringify(periods(existing.result.results)) !== JSON.stringify(periods(results))) throw new HttpError(409, "다른 내용으로 사용된 신청 번호입니다.");
+          if (existing.profile_id !== profileId || JSON.stringify(periods(existing.result.results)) !== JSON.stringify(periods(results))) throw new HttpError(409, "다른 내용에 이미 쓴 신청 번호예요.");
           return jobView(existing);
         }
-        const [row] = await this.q(`INSERT INTO ${this.t.batch_jobs}(id, profile_id, status, result) VALUES ($1, $2, 'running', $3::jsonb) RETURNING *`, [id, profileId, { results, message: "신청 처리를 기다리고 있습니다." }], tx);
+        const [row] = await this.q(`INSERT INTO ${this.t.batch_jobs}(id, profile_id, status, result) VALUES ($1, $2, 'running', $3::jsonb) RETURNING *`, [id, profileId, { results, message: "신청 처리를 기다리고 있어요." }], tx);
         return jobView(row);
       });
     } catch (error) {
-      if (error.code === "23505") throw new HttpError(409, "이 계정의 신청을 처리 중입니다. 완료 후 다시 시도해 주세요.");
+      if (error.code === "23505") throw new HttpError(409, "이 계정의 신청을 처리하고 있어요. 끝나면 다시 시도해 주세요.");
       throw error;
     }
   }
@@ -152,7 +152,7 @@ export class PostgresStore {
   async updateJob(id, status, result) {
     if (!["running", "done", "failed", "interrupted"].includes(status) || !result || !Array.isArray(result.results)) throw new HttpError(400, "신청 결과 형식을 확인해 주세요.");
     const [row] = await this.q(`UPDATE ${this.t.batch_jobs} SET status = $2, result = $3::jsonb, updated_at = clock_timestamp() WHERE id = $1 AND status = 'running' AND attempt IS NULL RETURNING *`, [id, status, result]);
-    if (!row) throw new HttpError(409, "처리 중이거나 종료된 작업 결과는 덮어쓸 수 없습니다.");
+    if (!row) throw new HttpError(409, "처리 중이거나 끝난 작업 결과는 덮어쓸 수 없어요.");
     return jobView(row);
   }
 
@@ -163,7 +163,7 @@ export class PostgresStore {
   }
   async jobs(profileId, limit = 10) {
     if (!validId(profileId)) return [];
-    if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new HttpError(400, "조회할 작업 개수가 올바르지 않습니다.");
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new HttpError(400, "조회할 작업 개수가 올바르지 않아요.");
     return (await this.q(`SELECT * FROM ${this.t.batch_jobs} WHERE profile_id = $1 ORDER BY updated_at DESC, created_at DESC LIMIT $2`, [profileId, limit])).map(jobView);
   }
   async recoverJob(profileId, id, staleBefore = Date.now() - 360_000) {
@@ -172,7 +172,7 @@ export class PostgresStore {
       const [row] = await this.q(`SELECT * FROM ${this.t.batch_jobs} WHERE profile_id = $1 AND id = $2 FOR UPDATE`, [profileId, id], tx);
       if (!row || row.status !== "running" || new Date(row.updated_at).getTime() > staleBefore) return jobView(row);
       const result = completeResult(row.result, row.cancel_requested);
-      result.message = "요청이 중단되었습니다. 확인 필요 결과는 학교 신청내역과 다시 대조해 주세요.";
+      result.message = "요청이 중단됐어요. 확인이 필요한 결과는 학교 신청 내역과 다시 대조해 주세요.";
       const [updated] = await this.q(`UPDATE ${this.t.batch_jobs} SET status = 'interrupted', result = $3::jsonb,
         attempt = NULL, claim_index = NULL, lease_until = NULL, dispatch_until = NULL, updated_at = clock_timestamp()
         WHERE profile_id = $1 AND id = $2 RETURNING *`, [profileId, id, result], tx);
@@ -269,14 +269,14 @@ export class PostgresStore {
         await this.q(`DELETE FROM ${table} WHERE key_hash IN (SELECT key_hash FROM ${table} WHERE expires_at < clock_timestamp() - interval '1 day' ORDER BY expires_at LIMIT 1000)`);
       }
     }
-    if (row.count > limit) throw new HttpError(429, "요청이 많습니다. 잠시 후 다시 시도해 주세요.");
+    if (row.count > limit) throw new HttpError(429, "요청이 많아요. 잠시 후 다시 시도해 주세요.");
     return true;
   }
 
   async withBusy(key, task) {
     const owner = randomUUID(), hash = this.hash("overnight-lock-v1", key);
     const rows = await this.q(`INSERT INTO ${this.t.busy_locks} AS current(key_hash, owner, expires_at) VALUES ($1, $2, clock_timestamp() + interval '6 minutes') ON CONFLICT (key_hash) DO UPDATE SET owner = EXCLUDED.owner, expires_at = EXCLUDED.expires_at WHERE current.expires_at <= clock_timestamp() RETURNING owner`, [hash, owner]);
-    if (!rows.length) throw new HttpError(409, "이 계정의 요청을 처리 중입니다. 완료 후 다시 시도해 주세요.");
+    if (!rows.length) throw new HttpError(409, "이 계정의 요청을 처리하고 있어요. 끝나면 다시 시도해 주세요.");
     try { return await task(); }
     finally { await this.q(`DELETE FROM ${this.t.busy_locks} WHERE key_hash = $1 AND owner = $2`, [hash, owner]); }
   }

@@ -38,6 +38,10 @@ const dialogCancel = document.querySelector("#dialog-cancel");
 const dialogConfirm = document.querySelector("#dialog-confirm");
 const themeColor = document.querySelector('meta[name="theme-color"]');
 const themeButtons = document.querySelectorAll("[data-theme-toggle]");
+const accountMenu = document.querySelector(".account-menu");
+document.addEventListener("click", event => {
+  if (accountMenu.open && (!accountMenu.contains(event.target) || event.target.closest(".account-popover button"))) accountMenu.open = false;
+});
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 
 function savedTheme() {
@@ -49,7 +53,7 @@ function savedTheme() {
 
 function applyTheme(theme = savedTheme() || (systemTheme.matches ? "dark" : "light")) {
   document.documentElement.dataset.theme = theme;
-  themeColor.content = theme === "dark" ? "#08090b" : "#ffffff";
+  themeColor.content = theme === "dark" ? "#101013" : "#f2f4f6";
   for (const button of themeButtons) {
     const label = theme === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환";
     button.textContent = theme === "dark" ? "☀︎" : "☾";
@@ -388,7 +392,7 @@ function updateSelection() {
   const dates = activeDates();
   selectionSummary.textContent = dates.length
     ? dates.length === 1 ? `${formatDate(dates[0])} 1일 선택` : `${formatDate(dates[0])}~${formatDate(dates.at(-1))} 중 ${dates.length}일 선택`
-    : manualMode.checked ? "달력에서 날짜를 선택해 주세요." : !patterns.size ? "아직 선택한 날짜가 없습니다." : patterns.has("custom") && !selectedWeekdays().length ? "요일을 선택해 주세요." : needsRange && !checkedValue("range") ? "반복 기간을 선택해 주세요." : patterns.has("holidays") && patterns.size === 1 ? "이번 달 신청 가능한 공휴일과 전날이 없습니다." : "신청할 날짜가 없습니다.";
+    : manualMode.checked ? "달력에서 날짜를 선택해 주세요." : !patterns.size ? "아직 선택한 날짜가 없어요." : patterns.has("custom") && !selectedWeekdays().length ? "요일을 선택해 주세요." : needsRange && !checkedValue("range") ? "반복 기간을 선택해 주세요." : patterns.has("holidays") && patterns.size === 1 ? "이번 달에 신청할 수 있는 공휴일과 전날이 없어요." : "신청할 날짜가 없어요.";
   submitButton.textContent = applicationSubmitting ? "신청 중…" : dates.length ? `선택한 ${dates.length}일 신청하기` : "날짜를 선택해 주세요";
   submitButton.disabled = !dates.length || actionBusy || batchRunning || unresolvedJob;
   renderCalendar();
@@ -420,13 +424,13 @@ async function api(path, options = {}) {
       headers: { "Content-Type": "application/json", ...(requestOptions.headers || {}), ...(activeSessionProof ? { "X-Session-Proof": activeSessionProof } : {}) },
     });
   } catch {
-    throw new Error("서버 연결이 끊겼습니다. 처리 결과를 다시 확인해 주세요.");
+    throw new Error("서버 연결이 끊겼어요. 처리 결과를 다시 확인해 주세요.");
   }
   let body;
   const requestId = response.headers.get("x-request-id") || "";
   try { body = await response.json(); }
   catch {
-    const error = new Error("서버 응답을 확인할 수 없습니다.");
+    const error = new Error("서버 응답을 확인할 수 없어요.");
     error.requestId = requestId;
     throw error;
   }
@@ -483,7 +487,7 @@ async function showJobResult(job, needsCheck) {
   const shouldReconcile = unknown.length > 0;
   const confirmed = await openDialog({
     title: needsCheck ? "신청 결과를 확인해 주세요" : "외박 신청이 완료됐어요",
-    message: lines.join(hasOtherResults ? "\n\n" : "\n") || job.message || "신청 처리가 끝났습니다.",
+    message: lines.join(hasOtherResults ? "\n\n" : "\n") || job.message || "신청 처리가 끝났어요.",
     confirmLabel: shouldReconcile ? "결과 다시 확인" : "확인",
     cancelLabel: shouldReconcile ? "닫기" : "",
     kind: needsCheck ? "warning" : "success",
@@ -546,7 +550,7 @@ async function refreshJob(id = requestedJobId) {
       batchRunning = false;
       unresolvedJob = false;
       rememberJob(undefined);
-      if (id) show("접수된 작업을 찾지 못했습니다. 새로고침 후 다시 확인해 주세요.", "error");
+      if (id) show("접수된 작업을 찾지 못했어요. 새로고침 후 다시 확인해 주세요.", "error");
       return;
     }
     showJob(job);
@@ -631,14 +635,14 @@ loginForm.addEventListener("submit", async event => {
   const form = new FormData(loginForm);
   const credentials = { studentId: form.get("studentId"), password: form.get("password") };
   setBusy(true);
-  showLogin("학교 포탈 로그인을 확인하고 있습니다…");
+  showLogin("학교 포탈 로그인을 확인하고 있어요…");
   try {
     const session = await api("/api/login", {
       method: "POST",
       headers: setupToken ? { "X-Setup-Token": setupToken } : {},
       body: JSON.stringify(credentials),
     });
-    if (typeof session.sessionProof !== "string") throw new Error("로그인 응답을 확인할 수 없습니다.");
+    if (typeof session.sessionProof !== "string") throw new Error("로그인 응답을 확인할 수 없어요.");
     activeSessionProof = session.sessionProof;
     activeCredentials = credentials;
     loginForm.reset();
@@ -755,7 +759,7 @@ logoutButton.addEventListener("click", async () => {
   try {
     await api("/api/logout", { method: "POST", body: "{}" });
     setConnected(false);
-    showLogin("로그아웃했습니다.");
+    showLogin("로그아웃했어요.");
   } catch (error) { await showErrorDialog(error, { title: "로그아웃하지 못했어요" }); }
   finally { setBusy(false); }
 });
@@ -763,7 +767,7 @@ logoutButton.addEventListener("click", async () => {
 deleteButton.addEventListener("click", async () => {
   const confirmed = await openDialog({
     title: "서비스 기록을 삭제할까요?",
-    message: "이 서비스에 저장된 계정과 작업 기록만 삭제합니다. 학교에 제출된 신청은 유지됩니다.",
+    message: "이 서비스에 저장된 계정과 작업 기록만 삭제해요. 학교에 제출한 신청은 그대로 남아요.",
     confirmLabel: "삭제",
     cancelLabel: "취소",
     kind: "danger",
@@ -773,7 +777,7 @@ deleteButton.addEventListener("click", async () => {
   try {
     await api("/api/account", { method: "DELETE", body: "{}" });
     setConnected(false);
-    showLogin("저장정보를 삭제했습니다.");
+    showLogin("저장 정보를 삭제했어요.");
   } catch (error) { await showErrorDialog(error, { title: "기록을 삭제하지 못했어요" }); }
   finally { setBusy(false); }
 });
